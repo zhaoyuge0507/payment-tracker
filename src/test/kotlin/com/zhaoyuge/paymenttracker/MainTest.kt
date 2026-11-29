@@ -3,6 +3,7 @@ package com.zhaoyuge.paymenttracker
 import com.zhaoyuge.paymenttracker.service.PaymentService
 import com.zhaoyuge.paymenttracker.storage.PaymentRepository
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -54,5 +55,19 @@ class MainTest {
     fun `delete of unknown id returns exit code 1`() {
         val service = PaymentService(FakeRepository())
         assertEquals(1, runCommand(arrayOf("delete", "--id", "missing"), service))
+    }
+
+    @Test
+    fun `extractDataOption removes the global option and keeps command arguments`() {
+        val result = extractDataOption(arrayOf("--data", "C:\\tmp\\p.csv", "add", "--amount", "1"))
+        assertEquals("C:\\tmp\\p.csv", result.first)
+        assertEquals(listOf("add", "--amount", "1"), result.second.toList())
+    }
+
+    @Test
+    fun `extractDataOption leaves a missing value for the parser to reject`() {
+        val result = extractDataOption(arrayOf("help", "--data"))
+        assertNull(result.first)
+        assertEquals(listOf("help", "--data"), result.second.toList())
     }
 }
