@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Application data (never commit generated data or credentials)
+data/
+*.local.csv
+*.log
+
+# Keep wrapper scripts tracked
+!gradlew
+!gradlew.bat
