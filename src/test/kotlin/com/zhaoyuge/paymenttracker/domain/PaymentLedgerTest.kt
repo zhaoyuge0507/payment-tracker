@@ -79,4 +79,21 @@ class PaymentLedgerTest {
         assertEquals(0, ledger.size)
         assertTrue(ledger.inMonth(YearMonth.of(2026, 11)).isEmpty())
     }
+
+    @Test
+    fun `inclusive month range selects sorted buckets and rejects reversed bounds`() {
+        val ledger = PaymentLedger()
+        ledger.add(payment("1", "2026-09-30", "10.00", Category.FOOD))
+        ledger.add(payment("2", "2026-10-01", "20.00", Category.FOOD))
+        ledger.add(payment("3", "2026-11-01", "30.00", Category.FOOD))
+        ledger.add(payment("4", "2026-12-01", "40.00", Category.FOOD))
+
+        val from = YearMonth.of(2026, 10)
+        val to = YearMonth.of(2026, 11)
+        assertEquals(listOf("2", "3"), ledger.inRange(from, to).map { it.id })
+        assertEquals("50.00", ledger.totalInRange(from, to).toString())
+        assertThrows(IllegalArgumentException::class.java) {
+            ledger.inRange(to, from)
+        }
+    }
 }
