@@ -51,6 +51,19 @@ class PaymentLedger {
     /** All payments in a given calendar month, in insertion order. */
     fun inMonth(month: YearMonth): List<Payment> = byMonth[month]?.toList().orEmpty()
 
+    /**
+     * Payments in an inclusive month range. The TreeMap's `subMap` view selects only the
+     * relevant month buckets, so this costs O(log n + k) instead of scanning every payment.
+     */
+    fun inRange(from: YearMonth, to: YearMonth): List<Payment> {
+        require(!from.isAfter(to)) { "from month must not be after to month" }
+        return byMonth.subMap(from, true, to, true).values.flatten()
+    }
+
+    /** Total amount across an inclusive month range, reusing the sorted index. */
+    fun totalInRange(from: YearMonth, to: YearMonth): Money =
+        inRange(from, to).fold(Money.ZERO) { acc, payment -> acc + payment.amount }
+
     /** Total in a month; uses the TreeMap index directly, O(k) in month size. */
     fun totalInMonth(month: YearMonth): Money =
         inMonth(month).fold(Money.ZERO) { acc, payment -> acc + payment.amount }
