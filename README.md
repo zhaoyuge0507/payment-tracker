@@ -1,5 +1,7 @@
 # payment-tracker
 
+[![build](https://github.com/zhaoyuge0507/payment-tracker/actions/workflows/build.yml/badge.svg)](https://github.com/zhaoyuge0507/payment-tracker/actions/workflows/build.yml)
+
 A small but non-trivial **command-line expense tracker** written in Kotlin, built with Gradle.
 It is the individual assessment (Assignment 1) for *Software Development Tools* at NUIST–SETU.
 The application records payments, groups them by category, and produces monthly reports, while
@@ -36,13 +38,15 @@ installation is needed — the Gradle wrapper downloads Gradle 8.9 on first use.
 ./build/install/payment-tracker/bin/payment-tracker report --month 2026-11 --limit 5
 ./build/install/payment-tracker/bin/payment-tracker list --month 2026-11
 ./build/install/payment-tracker/bin/payment-tracker delete --id <uuid>
+./build/install/payment-tracker/bin/payment-tracker --data ./demo.csv report --month 2026-11
 ./build/install/payment-tracker/bin/payment-tracker help
 ```
 
 On Windows use `gradlew.bat` and `build\install\payment-tracker\bin\payment-tracker.bat`.
 
-The data file defaults to `~/.payment-tracker/payments.csv`. Override it with the
-`PAYMENT_TRACKER_DATA` environment variable (useful in tests and demonstrations).
+The data file defaults to `~/.payment-tracker/payments.csv`. Override it with the global
+`--data <path>` option, or with the `PAYMENT_TRACKER_DATA` environment variable when no
+`--data` option is given (useful in tests and demonstrations).
 
 ### Windows note: username containing an apostrophe
 
@@ -91,6 +95,9 @@ formatting; the service is the only place that mutates state and triggers persis
 2. **`EnumMap<Category, MutableList<Payment>>`** — compact, fast keying for a fixed enum domain;
    powers the category-totals view used by `report`.
 
+A month-range query (`inRange` / `totalInRange`) uses `TreeMap.subMap`, so selecting several months
+touches only those buckets instead of scanning the whole ledger.
+
 Additionally, `topPayments(month, limit)` uses a fixed-size **min-heap (`PriorityQueue`)** so
 the top-N payments cost O(k log limit) rather than sorting every payment O(k log k).
 
@@ -98,13 +105,14 @@ See [`docs/architecture.md`](docs/architecture.md) for decisions and alternative
 
 ## Testing and analysis results
 
-- **26 JUnit 5 tests** covering domain logic (money arithmetic, month/category aggregation,
-  ordering, duplicate ids), CLI parsing (valid commands, missing/invalid options, malformed
-  input), CSV round-trip and corruption handling, service behaviour and exit codes.
+- **30 JUnit 5 tests** covering domain logic (money arithmetic, month/category aggregation,
+  inclusive month ranges, ordering, duplicate ids), CLI parsing (valid commands, missing/invalid
+  options, malformed input), CSV round-trip and corruption handling, service behaviour, exit
+  codes, the global `--data` option and the description-length limit.
 - **`./gradlew test`** runs tests; `jacocoTestReport` is wired as a `finalizedBy` task, so a
   normal `build` always generates coverage.
-- **JaCoCo coverage** (last verified run): **83.4% instructions (1957/2346)** and
-  **74.2% branches (135/182)**. Reports: `build/reports/jacoco/test/html/index.html`.
+- **JaCoCo coverage** (verified on the merged state): **83.6% instructions (2084/2494)** and
+  **74.2% branches (147/198)**. Reports: `build/reports/jacoco/test/html/index.html`.
 - **Detekt 1.23.6** static analysis runs as part of `check` with the project config in
   `config/detekt/detekt.yml`; zero findings at submission. Suppressions, if any, are documented
   in [`docs/static-analysis.md`](docs/static-analysis.md).
@@ -127,9 +135,10 @@ Working through a real toolchain changed the way the work was done in four concr
 
 ## Branching, PRs and project record
 
-See [`BRANCHING.md`](BRANCHING.md) for the written branching model and the four feature branches
-merged through pull requests. See [`PROJECT_RECORD.md`](PROJECT_RECORD.md) for the weekly record
-of decisions and toolchain state.
+See [`BRANCHING.md`](BRANCHING.md) for the branching model and the four feature branches merged
+through pull requests. See [`PROJECT_RECORD.md`](PROJECT_RECORD.md) for an honest record of
+decisions and toolchain state. The final submission tag is `v1.1.0`; `v1.0.0` marks the initial
+implementation before the four PRs.
 
 ## References
 
