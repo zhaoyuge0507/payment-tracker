@@ -10,16 +10,39 @@ import java.nio.file.Path
 /**
  * Entry point for the payment tracker CLI.
  *
- * The file location can be overridden with the PAYMENT_TRACKER_DATA environment
- * variable, which keeps tests and normal use from touching the same data file.
+ * The file location can be overridden with the global `--data <path>` option or, when
+ * that is absent, the PAYMENT_TRACKER_DATA environment variable.
  */
 fun main(args: Array<String>) {
-    val dataFile = System.getenv("PAYMENT_TRACKER_DATA")
-        ?.let { Path.of(it) }
+    val (dataArg, commandArgs) = extractDataOption(args)
+    val dataFile = dataArg?.let { Path.of(it) }
+        ?: System.getenv("PAYMENT_TRACKER_DATA")?.let { Path.of(it) }
         ?: Path.of(System.getProperty("user.home"), ".payment-tracker", "payments.csv")
 
     val service = PaymentService(CsvPaymentRepository(dataFile))
-    exitCode(runCommand(args, service))
+    exitCode(runCommand(commandArgs, service))
+}
+
+/**
+ * Removes a global `--data <path>` option wherever it appears and returns the remaining
+ * command arguments. A value that is missing or looks like another option is left in place
+ * so the regular parser can report a precise error.
+ */
+internal fun extractDataOption(args: Array<String>): Pair<String?, Array<String>> {
+    val remaining = mutableListOf<String>()
+    var dataPath: String? = null
+    var i = 0
+    while (i < args.size) {
+        val token = args[i]
+        if (token == "--data" && i + 1 < args.size && !args[i + 1].startsWith("--")) {
+            dataPath = args[i + 1]
+            i += 2
+        } else {
+            remaining.add(token)
+            i++
+        }
+    }
+    return dataPath to remaining.toTypedArray()
 }
 
 /** Separated from main so the runner can be exercised without System.exit. */
@@ -83,14 +106,15 @@ private fun printHelp() {
         payment-tracker — a small command-line expense tracker
 
         Usage:
-          add --amount <number> --category <name> --date <yyyy-MM-dd> [--description <text>]
-          list [--month <yyyy-MM>] [--category <name>]
-          report --month <yyyy-MM> [--limit <n>]
-          delete --id <uuid>
+          [--data <path>] add --amount <number> --category <name> --date <yyyy-MM-dd> [--description <text>]
+          [--data <path>] list [--month <yyyy-MM>] [--category <name>]
+          [--data <path>] report --month <yyyy-MM> [--limit <n>]
+          [--data <path>] delete --id <uuid>
           help
 
         Categories: ${com.zhaoyuge.paymenttracker.domain.Category.keys()}
-        Data file:  override with PAYMENT_TRACKER_DATA environment variable
+        Data file:  default ~/.payment-tracker/payments.csv; override with --data or
+                    PAYMENT_TRACKER_DATA environment variable
         """.trimIndent()
     )
 }
