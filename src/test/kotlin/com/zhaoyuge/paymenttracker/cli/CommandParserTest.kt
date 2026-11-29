@@ -85,4 +85,14 @@ class CommandParserTest {
         assertTrue(parser.parse(arrayOf("help")) is ParseResult.Ok)
         assertTrue(parser.parse(arrayOf("--help")) is ParseResult.Ok)
     }
+
+    @Test
+    fun `description longer than the domain limit is rejected at parse time`() {
+        val tooLong = "x".repeat(121)
+        val args = arrayOf(
+            "add", "--amount", "1", "--category", "food",
+            "--date", "2026-11-29", "--description", tooLong
+        )
+        assertTrue(errorMessage(args).contains("Description too long"))
+    }
 }
